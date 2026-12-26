@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MARVELDLE — Marvel Character Guessing Game</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-primary: #0b0d14;
+      --bg-secondary: #141826;
+      --card-bg: rgba(20, 24, 38, 0.88);
+      --border-color: rgba(255, 255, 255, 0.12);
+      --accent: #e62429;
+      --accent-2: #f5b942;
+      --accent-glow: rgba(230, 36, 41, 0.35);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --dot-color: rgba(230, 36, 41, 0.14);
+      --match: #16a34a;
+      --partial: #d97706;
+      --miss: #dc2626;
+    }
+
+    body[data-theme="stark"] {
+      --bg-primary: #0e0a0c;
+      --bg-secondary: #1f1215;
+      --card-bg: rgba(31, 18, 21, 0.9);
+      --accent: #e62429;
+      --accent-2: #fbbf24;
+      --accent-glow: rgba(230, 36, 41, 0.4);
+      --dot-color: rgba(251, 191, 36, 0.13);
+    }
+
+    body[data-theme="vibranium"] {
+      --bg-primary: #090814;
+      --bg-secondary: #15122b;
+      --card-bg: rgba(21, 18, 43, 0.9);
+      --accent: #8b5cf6;
+      --accent-2: #22d3ee;
+      --accent-glow: rgba(139, 92, 246, 0.42);
+      --dot-color: rgba(34, 211, 238, 0.13);
+    }
+
+    body[data-theme="asgard"] {
+      --bg-primary: #090e1a;
+      --bg-secondary: #111c33;
+      --card-bg: rgba(17, 28, 51, 0.9);
+      --accent: #eab308;
+      --accent-2: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.38);
+      --dot-color: rgba(234, 179, 8, 0.12);
+    }
+
+    body[data-theme="spiderverse"] {
+      --bg-primary: #0d0714;
+      --bg-secondary: #1b1026;
+      --card-bg: rgba(27, 16, 38, 0.9);
+      --accent: #f43f5e;
+      --accent-2: #3b82f6;
+      --accent-glow: rgba(244, 63, 94, 0.42);
+      --dot-color: rgba(59, 130, 246, 0.15);
+    }
+
+    body[data-theme="quantum"] {
+      --bg-primary: #061210;
+      --bg-secondary: #0f2421;
+      --card-bg: rgba(15, 36, 33, 0.9);
+      --accent: #10b981;
+      --accent-2: #ec4899;
+      --accent-glow: rgba(16, 185, 129, 0.4);
+      --dot-color: rgba(236, 72, 153, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-primary);
+      background-image:
+        radial-gradient(circle at 15% 15%, var(--accent-glow), transparent 42%),
+        radial-gradient(circle at 85% 80%, rgba(56, 189, 248, 0.14), transparent 45%),
+        radial-gradient(var(--dot-color) 1.5px, transparent 1.5px);
+      background-size: 100% 100%, 100% 100%, 22px 22px;
+      color: var(--text-main);
+      transition: background-color 0.9s ease, color 0.4s ease;
+      min-height: 100vh;
+    }
+
+    .theme-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      backdrop-filter: blur(12px);
+      transition: background 0.8s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    .accent-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b0d14;
+      font-weight: 800;
+      transition: transform 0.15s ease, box-shadow 0.25s ease, filter 0.2s ease;
+    }
+
+    .accent-btn:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 0 22px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .accent-btn:active {
+      transform: translateY(0);
+    }
+
+    .marvel-title {
+      letter-spacing: 0.08em;
+      text-shadow: 0 0 28px var(--accent-glow);
+    }
+
+    .tile-reveal {
+      animation: flipIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes flipIn {
+      0% {
+        opacity: 0;
+        transform: rotateX(75deg) scale(0.92);
+      }
+      100% {
+        opacity: 1;
+        transform: rotateX(0deg) scale(1);
+      }
+    }
+
+    .tile-match {
+      background: linear-gradient(145deg, #16a34a, #15803d);
+      border-color: rgba(134, 239, 172, 0.55);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
+    }
+
+    .tile-partial {
+      background: linear-gradient(145deg, #d97706, #b45309);
+      border-color: rgba(253, 224, 71, 0.5);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+
+    .tile-miss {
+      background: linear-gradient(145deg, #b91c1c, #7f1d1d);
+      border-color: rgba(252, 165, 165, 0.35);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+
+    .tile-neutral {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .theme-pill.active {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 14px var(--accent-glow);
+      color: #fff;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .dropdown-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .dropdown-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body data-theme="stark" class="antialiased selection:bg-red-500 selection:text-white">
+  <div class="max-w-5xl mx-auto px-4 py-6 sm:py-8">
+    <!-- Top Bar -->
+    <header class="flex flex-col gap-4 mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center font-black text-xl tracking-tighter shadow-lg" style="background: linear-gradient(135deg, var(--accent), var(--accent-2)); color:#0b0d14;">
+            M
+          </div>
+          <div>
+            <h1 class="marvel-title text-2xl sm:text-3xl font-black uppercase leading-none">
+              MARVEL<span style="color: var(--accent-2);">DLE</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Guess the secret Marvel character in 6 tries</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="modeToggleBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-bold border border-white/15 bg-white/5 hover:bg-white/10 transition flex items-center gap-1.5" title="Switch between Daily and Endless mode">
+            <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+            <span id="modeLabel">Endless Mode</span>
+          </button>
+          <button id="soundToggleBtn" type="button" class="p-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 transition" title="Toggle sound effects" aria-label="Toggle sound effects">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <button id="statsOpenBtn" type="button" class="p-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 transition" title="View statistics" aria-label="View statistics">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          </button>
+          <button id="helpOpenBtn" type="button" class="p-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 transition" title="How to play" aria-label="How to play">
+            <i data-lucide="help-circle" class="w-4 h-4"></i>
+          </button>
+          <button id="newGameBtn" type="button" class="accent-btn px-3.5 py-2 rounded-lg text-xs uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            New Round
+          </button>
+        </div>
+      </div>
+
+      <!-- Rotating Theme Strip -->
+      <div class="theme-card rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] uppercase tracking-wider font-bold text-slate-400 mr-1">Theme</span>
+          <button type="button" data-set-theme="stark" class="theme-pill active text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 text-slate-300 hover:text-white transition">Stark</button>
+          <button type="button" data-set-theme="vibranium" class="theme-pill text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 text-slate-300 hover:text-white transition">Vibranium</button>
+          <button type="button" data-set-theme="asgard" class="theme-pill text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 text-slate-300 hover:text-white transition">Asgard</button>
+          <button type="button" data-set-theme="spiderverse" class="theme-pill text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 text-slate-300 hover:text-white transition">Spider-Verse</button>
+          <button type="button" data-set-theme="quantum" class="theme-pill text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 text-slate-300 hover:text-white transition">Quantum</button>
+        </div>
+        <button id="autoRotateBtn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 transition flex items-center gap-1.5 text-slate-200">
+          <span id="autoRotateDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="autoRotateText">Auto-Rotate: ON</span>
+        </button>
+      </div>
+
+      <!-- Primary View Tabs -->
+      <nav class="theme-card rounded-xl p-1.5 flex items-center gap-1.5 w-full sm:w-fit" aria-label="Main views">
+        <button id="tabPlayBtn" type="button" data-tab="play" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-950" style="background: linear-gradient(135deg, var(--accent), var(--accent-2));">
+          <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+          Play Game
+        </button>
+        <button id="tabDbBtn" type="button" data-tab="database" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/10">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          All Characters
+          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-black/25 font-black" id="dbTabCount">30</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Game Card -->
+    <main id="playView" class="space-y-5">
+      <!-- Search & Hint Controls -->
+      <section class="theme-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Attempt</span>
+            <span id="attemptCounter" class="text-sm font-black px-2 py-0.5 rounded bg-white/10">0 / 6</span>
+            <span id="rosterCount" class="text-xs text-slate-400 ml-1">30 heroes & villains</span>
+          </div>
+          <div id="statusBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-200 w-fit">
+            Search any character to begin
+          </div>
+        </div>
+
+        <div class="relative flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="guessInput"
+              type="text"
+              autocomplete="off"
+              placeholder="Type a character (e.g., Iron Man, Wolverine, Thanos)..."
+              class="w-full pl-10 pr-4 py-3 rounded-xl bg-black/40 border border-white/20 text-white placeholder-slate-400 focus:outline-none focus:border-white/50 focus:ring-2 focus:ring-white/10 text-sm sm:text-base"
+            />
+            <ul id="autocompleteList" class="hidden dropdown-scroll absolute left-0 right-0 mt-1.5 max-h-60 overflow-y-auto rounded-xl bg-[#121624] border border-white/20 shadow-2xl z-30 divide-y divide-white/5"></ul>
+          </div>
+          <button id="submitGuessBtn" type="button" class="accent-btn px-6 py-3 rounded-xl text-sm uppercase tracking-wider shrink-0">
+            Guess
+          </button>
+        </div>
+
+        <!-- Hint Bar -->
+        <div class="mt-4 pt-4 border-t border-white/10">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <i data-lucide="lightbulb" class="w-3.5 h-3.5" style="color: var(--accent-2);"></i>
+              Progressive Hints
+            </span>
+            <span class="text-[11px] text-slate-400">Unlocks as you guess (or click to reveal)</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="hintsContainer">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Legend -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-1 text-[11px] text-slate-300">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-600 inline-block"></span> Exact Match</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-600 inline-block"></span> Partial Match</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-red-700 inline-block"></span> No Match</span>
+          <span class="flex items-center gap-1.5"><span class="font-bold text-amber-300">↑ / ↓</span> Newer / Older Debut</span>
+        </div>
+        <button id="shareBtn" type="button" class="hidden text-xs font-bold px-3 py-1.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 transition flex items-center gap-1.5">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          Copy Result Grid
+        </button>
+      </div>
+
+      <!-- Comparison Grid -->
+      <section class="theme-card rounded-2xl p-3 sm:p-4 overflow-x-auto">
+        <div class="min-w-[640px]">
+          <div class="grid grid-cols-6 gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center pb-2.5 mb-2 border-b border-white/10">
+            <div>Character</div>
+            <div>Alignment</div>
+            <div>Affiliation</div>
+            <div>Origin</div>
+            <div>Primary Power</div>
+            <div>Debut Era</div>
+          </div>
+          <div id="guessesGrid" class="space-y-2">
+            <!-- Guesses rendered here -->
+          </div>
+          <div id="emptyState" class="py-10 text-center text-slate-400 text-sm">
+            Make your first guess above to compare alignment, team affiliation, origin, power type, and debut era.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Character Database View -->
+    <section id="databaseView" class="hidden space-y-4" aria-label="All Marvel Characters Database">
+      <div class="theme-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-black uppercase tracking-wide flex items-center gap-2">
+              <i data-lucide="book-open" class="w-5 h-5" style="color: var(--accent-2);"></i>
+              Character Database
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Browse all attributes for every character in the roster. Doesn't reveal the active secret character.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="dbResultCount" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-200">Showing 30 of 30</span>
+            <div class="flex rounded-lg border border-white/15 bg-black/30 p-0.5">
+              <button id="dbViewCardsBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-bold bg-white/15 text-white flex items-center gap-1" title="Card view">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                Cards
+              </button>
+              <button id="dbViewTableBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-bold text-slate-400 hover:text-white flex items-center gap-1" title="Table view">
+                <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+                Table
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <div class="relative sm:col-span-2 lg:col-span-2">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="dbSearchInput"
+              type="text"
+              placeholder="Search name, alias, team, base, weapon..."
+              class="w-full pl-9 pr-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:border-white/40"
+            />
+          </div>
+          <select id="dbAlignFilter" class="px-3 py-2 rounded-xl bg-[#121624] border border-white/15 text-white text-xs sm:text-sm focus:outline-none focus:border-white/40">
+            <option value="">All Alignments</option>
+          </select>
+          <select id="dbOriginFilter" class="px-3 py-2 rounded-xl bg-[#121624] border border-white/15 text-white text-xs sm:text-sm focus:outline-none focus:border-white/40">
+            <option value="">All Origins</option>
+          </select>
+          <select id="dbTeamFilter" class="px-3 py-2 rounded-xl bg-[#121624] border border-white/15 text-white text-xs sm:text-sm focus:outline-none focus:border-white/40">
+            <option value="">All Affiliations</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+          <div class="flex items-center gap-2">
+            <label for="dbSortSelect" class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Sort</label>
+            <select id="dbSortSelect" class="px-2.5 py-1.5 rounded-lg bg-[#121624] border border-white/15 text-white text-xs focus:outline-none focus:border-white/40">
+              <option value="name-asc">Name (A → Z)</option>
+              <option value="name-desc">Name (Z → A)</option>
+              <option value="era-asc">Debut (Oldest First)</option>
+              <option value="era-desc">Debut (Newest First)</option>
+            </select>
+          </div>
+          <button id="dbClearFiltersBtn" type="button" class="text-xs font-semibold text-slate-300 hover:text-white px-2.5 py-1 rounded-lg hover:bg-white/10 transition flex items-center gap-1">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Reset Filters
+          </button>
+        </div>
+      </div>
+
+      <!-- Cards Grid -->
+      <div id="dbCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+      <!-- Table View -->
+      <div id="dbTableContainer" class="hidden theme-card rounded-2xl p-3 sm:p-4 overflow-x-auto">
+        <table class="w-full min-w-[780px] text-left text-xs border-collapse">
+          <thead>
+            <tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-white/15">
+              <th class="py-2.5 pr-3">Character</th>
+              <th class="py-2.5 px-2">Alignment</th>
+              <th class="py-2.5 px-2">Affiliation</th>
+              <th class="py-2.5 px-2">Origin</th>
+              <th class="py-2.5 px-2">Primary Power</th>
+              <th class="py-2.5 px-2">Debut</th>
+              <th class="py-2.5 px-2">Base</th>
+              <th class="py-2.5 pl-2">Signature</th>
+            </tr>
+          </thead>
+          <tbody id="dbTableBody" class="divide-y divide-white/10"></tbody>
+        </table>
+      </div>
+
+      <div id="dbEmptyState" class="hidden theme-card rounded-2xl p-8 text-center text-sm text-slate-400">
+        No characters match your current search and filters.
+      </div>
+    </section>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="theme-card w-full max-w-md rounded-2xl p-6 border border-white/20 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="resultAvatar" class="shrink-0"></div>
+          <div class="min-w-0">
+            <span id="resultSubtitle" class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent-2);">Victory</span>
+            <h2 id="resultTitle" class="text-xl sm:text-2xl font-black mt-0.5 leading-tight truncate">Iron Man</h2>
+          </div>
+        </div>
+        <button id="closeResultBtn" type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300" aria-label="Close modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="rounded-xl bg-black/35 border border-white/10 p-3.5 text-sm space-y-2 mb-5">
+        <p id="resultQuote" class="italic text-slate-200"></p>
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/10 text-xs">
+          <div><span class="text-slate-400">Alignment:</span> <strong id="resAlign"></strong></div>
+          <div><span class="text-slate-400">Origin:</span> <strong id="resOrigin"></strong></div>
+          <div><span class="text-slate-400">Affiliation:</span> <strong id="resTeam"></strong></div>
+          <div><span class="text-slate-400">Debut:</span> <strong id="resEra"></strong></div>
+          <div class="col-span-2"><span class="text-slate-400">Base:</span> <strong id="resBase"></strong></div>
+          <div class="col-span-2"><span class="text-slate-400">Signature:</span> <strong id="resWeapon"></strong></div>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button id="modalShareBtn" type="button" class="flex-1 py-2.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 font-bold text-sm transition flex items-center justify-center gap-1.5">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          Share Grid
+        </button>
+        <button id="modalPlayAgainBtn" type="button" class="flex-1 accent-btn py-2.5 rounded-xl text-sm uppercase tracking-wider">
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Modal -->
+  <div id="statsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="theme-card w-full max-w-sm rounded-2xl p-6 border border-white/20 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-black uppercase tracking-wide">Your Stats</h2>
+        <button id="closeStatsBtn" type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300" aria-label="Close stats">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-center mb-4">
+        <div class="rounded-xl bg-black/35 p-3 border border-white/10">
+          <div id="statPlayed" class="text-2xl font-black">0</div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Played</div>
+        </div>
+        <div class="rounded-xl bg-black/35 p-3 border border-white/10">
+          <div id="statWinPct" class="text-2xl font-black">0%</div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Win Rate</div>
+        </div>
+        <div class="rounded-xl bg-black/35 p-3 border border-white/10">
+          <div id="statStreak" class="text-2xl font-black">0</div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Current Streak</div>
+        </div>
+        <div class="rounded-xl bg-black/35 p-3 border border-white/10">
+          <div id="statMaxStreak" class="text-2xl font-black">0</div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Max Streak</div>
+        </div>
+      </div>
+      <button id="resetStatsBtn" type="button" class="w-full py-2 rounded-xl border border-red-400/30 bg-red-500/10 hover:bg-red-500/20 text-red-200 text-xs font-bold uppercase tracking-wider transition">
+        Reset Stats
+      </button>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="helpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="theme-card w-full max-w-md rounded-2xl p-6 border border-white/20 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xl font-black uppercase tracking-wide">How to Play</h2>
+        <button id="closeHelpBtn" type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300" aria-label="Close help">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="text-sm text-slate-200 space-y-3 leading-relaxed">
+        <p>Guess the secret Marvel character within <strong>6 attempts</strong>. After each guess, the tiles compare your pick against the target across five attributes.</p>
+        <ul class="space-y-1.5 text-xs text-slate-300">
+          <li><strong class="text-emerald-400">Green:</strong> Exact match for that attribute.</li>
+          <li><strong class="text-amber-400">Amber:</strong> Partial overlap (for example, shared team affiliation).</li>
+          <li><strong class="text-red-400">Red:</strong> No match.</li>
+          <li><strong class="text-amber-300">↑ / ↓:</strong> The secret character debuted in a newer (↑) or older (↓) comic era.</li>
+        </ul>
+        <p class="text-xs text-slate-400">Use the <strong>Progressive Hints</strong> bar if you get stuck, toggle <strong>Daily vs. Endless</strong> mode, and let the comic themes rotate automatically or pick your favorite.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border border-white/25 text-white text-xs sm:text-sm font-semibold shadow-2xl"></div>
+
+  <script>
+    const CHARACTERS = [
+      { id: "iron-man", name: "Iron Man", alias: "Tony Stark", alignment: "Hero", affiliations: ["Avengers"], origin: "Tech / Armor", power: "Energy / Tech", era: 1963, base: "New York City", weapon: "Repulsor Armor", quote: "I am Iron Man.", color: "#e62429", abbr: "IM" },
+      { id: "captain-america", name: "Captain America", alias: "Steve Rogers", alignment: "Hero", affiliations: ["Avengers"], origin: "Enhanced", power: "Strength / Durability", era: 1941, base: "Brooklyn, New York", weapon: "Vibranium Shield", quote: "I can do this all day.", color: "#2563eb", abbr: "CA" },
+      { id: "thor", name: "Thor", alias: "Thor Odinson", alignment: "Hero", affiliations: ["Avengers", "Asgard"], origin: "Deity / Cosmic", power: "Elemental / Storm", era: 1962, base: "Asgard", weapon: "Mjolnir / Stormbreaker", quote: "Bring me Thanos!", color: "#eab308", abbr: "TH" },
+      { id: "hulk", name: "Hulk", alias: "Bruce Banner", alignment: "Hero", affiliations: ["Avengers", "Defenders"], origin: "Enhanced", power: "Strength / Durability", era: 1962, base: "New Mexico / New York", weapon: "Gamma Rage", quote: "Hulk smash!", color: "#16a34a", abbr: "HK" },
+      { id: "black-widow", name: "Black Widow", alias: "Natasha Romanoff", alignment: "Hero", affiliations: ["Avengers", "SHIELD"], origin: "Peak Human", power: "Agility / Combat", era: 1964, base: "Mobile / New York", weapon: "Widow's Bite", quote: "I've got red in my ledger.", color: "#475569", abbr: "BW" },
+      { id: "hawkeye", name: "Hawkeye", alias: "Clint Barton", alignment: "Hero", affiliations: ["Avengers", "SHIELD"], origin: "Peak Human", power: "Agility / Combat", era: 1964, base: "New York City", weapon: "Trick Arrows", quote: "Just can't seem to miss.", color: "#7c3aed", abbr: "HE" },
+      { id: "spider-man", name: "Spider-Man", alias: "Peter Parker", alignment: "Hero", affiliations: ["Avengers", "Spider-Verse"], origin: "Enhanced", power: "Agility / Combat", era: 1962, base: "Queens, New York", weapon: "Web-Shooters", quote: "With great power comes great responsibility.", color: "#ef4444", abbr: "SM" },
+      { id: "doctor-strange", name: "Doctor Strange", alias: "Stephen Strange", alignment: "Hero", affiliations: ["Avengers", "Defenders"], origin: "Mystic / Magic", power: "Magic / Reality", era: 1963, base: "Sanctum Sanctorum", weapon: "Eye of Agamotto", quote: "Dormammu, I've come to bargain.", color: "#0284c7", abbr: "DS" },
+      { id: "black-panther", name: "Black Panther", alias: "T'Challa", alignment: "Hero", affiliations: ["Avengers", "Wakanda"], origin: "Enhanced", power: "Agility / Combat", era: 1966, base: "Wakanda", weapon: "Vibranium Habit", quote: "Wakanda forever!", color: "#8b5cf6", abbr: "BP" },
+      { id: "scarlet-witch", name: "Scarlet Witch", alias: "Wanda Maximoff", alignment: "Anti-Hero", affiliations: ["Avengers", "X-Men"], origin: "Mystic / Magic", power: "Magic / Reality", era: 1964, base: "Sokovia / Mount Wundagore", weapon: "Chaos Magic", quote: "No more mutants.", color: "#dc2626", abbr: "SW" },
+      { id: "vision", name: "Vision", alias: "Victor Shade", alignment: "Hero", affiliations: ["Avengers"], origin: "Tech / Armor", power: "Energy / Tech", era: 1968, base: "New York City", weapon: "Solar Gem / Density Shift", quote: "A thing isn't beautiful because it lasts.", color: "#14b8a6", abbr: "VI" },
+      { id: "ant-man", name: "Ant-Man", alias: "Scott Lang", alignment: "Hero", affiliations: ["Avengers"], origin: "Tech / Armor", power: "Energy / Tech", era: 1979, base: "San Francisco", weapon: "Pym Particles", quote: "I think our first move should be calling the Avengers.", color: "#e11d48", abbr: "AM" },
+      { id: "captain-marvel", name: "Captain Marvel", alias: "Carol Danvers", alignment: "Hero", affiliations: ["Avengers", "Guardians"], origin: "Deity / Cosmic", power: "Energy / Tech", era: 1968, base: "Cosmic / Earth", weapon: "Photon Blasts", quote: "Higher, further, faster.", color: "#f59e0b", abbr: "CM" },
+      { id: "wolverine", name: "Wolverine", alias: "Logan", alignment: "Anti-Hero", affiliations: ["X-Men", "Avengers"], origin: "Mutant", power: "Strength / Durability", era: 1974, base: "Xavier's School / Canada", weapon: "Adamantium Claws", quote: "I'm the best there is at what I do.", color: "#facc15", abbr: "WV" },
+      { id: "professor-x", name: "Professor X", alias: "Charles Xavier", alignment: "Hero", affiliations: ["X-Men"], origin: "Mutant", power: "Telepathy / Mind", era: 1963, base: "Westchester, New York", weapon: "Cerebro", quote: "To me, my X-Men.", color: "#3b82f6", abbr: "PX" },
+      { id: "magneto", name: "Magneto", alias: "Erik Lehnsherr", alignment: "Villain", affiliations: ["X-Men", "Brotherhood"], origin: "Mutant", power: "Elemental / Storm", era: 1963, base: "Genosha / Asteroid M", weapon: "Magnetic Fields", quote: "Peace was never an option.", color: "#9333ea", abbr: "MG" },
+      { id: "storm", name: "Storm", alias: "Ororo Munroe", alignment: "Hero", affiliations: ["X-Men", "Wakanda"], origin: "Mutant", power: "Elemental / Storm", era: 1975, base: "Xavier's School / Kenya", weapon: "Weather Manipulation", quote: "Do you know what happens to a toad struck by lightning?", color: "#38bdf8", abbr: "ST" },
+      { id: "cyclops", name: "Cyclops", alias: "Scott Summers", alignment: "Hero", affiliations: ["X-Men"], origin: "Mutant", power: "Energy / Tech", era: 1963, base: "Westchester, New York", weapon: "Ruby-Quartz Visor", quote: "Optic blast!", color: "#0ea5e9", abbr: "CY" },
+      { id: "jean-grey", name: "Jean Grey", alias: "Phoenix", alignment: "Hero", affiliations: ["X-Men"], origin: "Mutant", power: "Telepathy / Mind", era: 1963, base: "Westchester, New York", weapon: "Phoenix Force", quote: "I am fire and life incarnate!", color: "#f97316", abbr: "JG" },
+      { id: "deadpool", name: "Deadpool", alias: "Wade Wilson", alignment: "Anti-Hero", affiliations: ["X-Men", "Solo"], origin: "Enhanced", power: "Strength / Durability", era: 1991, base: "Mobile", weapon: "Twin Katanas", quote: "Maximum effort!", color: "#be123c", abbr: "DP" },
+      { id: "star-lord", name: "Star-Lord", alias: "Peter Quill", alignment: "Hero", affiliations: ["Guardians"], origin: "Deity / Cosmic", power: "Energy / Tech", era: 1976, base: "Knowhere / Milano", weapon: "Element Guns", quote: "Dance-off, bro!", color: "#ea580c", abbr: "SL" },
+      { id: "gamora", name: "Gamora", alias: "Gamora Zen Whoberi", alignment: "Hero", affiliations: ["Guardians"], origin: "Deity / Cosmic", power: "Agility / Combat", era: 1975, base: "Knowhere / Space", weapon: "Godslayer Sword", quote: "Why is Gamora?", color: "#10b981", abbr: "GM" },
+      { id: "rocket", name: "Rocket Raccoon", alias: "89P13", alignment: "Hero", affiliations: ["Guardians"], origin: "Tech / Armor", power: "Energy / Tech", era: 1976, base: "Knowhere", weapon: "Heavy Laser Cannon", quote: "Oh yeah, I'm definitely getting that arm.", color: "#a16207", abbr: "RR" },
+      { id: "groot", name: "Groot", alias: "Groot", alignment: "Hero", affiliations: ["Guardians"], origin: "Deity / Cosmic", power: "Strength / Durability", era: 1960, base: "Planet X / Knowhere", weapon: "Regenerating Flora", quote: "I am Groot.", color: "#65a30d", abbr: "GR" },
+      { id: "loki", name: "Loki", alias: "Loki Laufeyson", alignment: "Anti-Hero", affiliations: ["Asgard", "Solo"], origin: "Mystic / Magic", power: "Magic / Reality", era: 1962, base: "Asgard / TVA", weapon: "Illusion Magic & Scepter", quote: "I am burdened with glorious purpose.", color: "#059669", abbr: "LK" },
+      { id: "thanos", name: "Thanos", alias: "The Mad Titan", alignment: "Villain", affiliations: ["Black Order", "Solo"], origin: "Deity / Cosmic", power: "Strength / Durability", era: 1973, base: "Titan / Sanctuary II", weapon: "Infinity Gauntlet", quote: "I am inevitable.", color: "#6d28d9", abbr: "TN" },
+      { id: "venom", name: "Venom", alias: "Eddie Brock", alignment: "Anti-Hero", affiliations: ["Spider-Verse", "Solo"], origin: "Deity / Cosmic", power: "Strength / Durability", era: 1988, base: "San Francisco / New York", weapon: "Symbiote Tendrils", quote: "We are Venom.", color: "#334155", abbr: "VN" },
+      { id: "doctor-doom", name: "Doctor Doom", alias: "Victor Von Doom", alignment: "Villain", affiliations: ["Latveria", "Solo"], origin: "Mystic / Magic", power: "Magic / Reality", era: 1962, base: "Latveria", weapon: "Doom Armor & Sorcery", quote: "Doom rules all!", color: "#15803d", abbr: "DD" },
+      { id: "green-goblin", name: "Green Goblin", alias: "Norman Osborn", alignment: "Villain", affiliations: ["Spider-Verse", "Solo"], origin: "Enhanced", power: "Energy / Tech", era: 1964, base: "New York City", weapon: "Pumpkin Bombs & Glider", quote: "You know, I'm something of a scientist myself.", color: "#4d7c0f", abbr: "GG" },
+      { id: "daredevil", name: "Daredevil", alias: "Matt Murdock", alignment: "Hero", affiliations: ["Defenders"], origin: "Enhanced", power: "Agility / Combat", era: 1964, base: "Hell's Kitchen, New York", weapon: "Billy Club & Radar Sense", quote: "Justice is blind.", color: "#991b1b", abbr: "DV" }
+    ];
+
+    const THEMES = ["stark", "vibranium", "asgard", "spiderverse", "quantum"];
+    const MAX_GUESSES = 6;
+    const STATS_KEY = "marveld_stats_v1";
+
+    let state = {
+      mode: "endless",
+      target: null,
+      guesses: [],
+      status: "playing",
+      revealedHints: [false, false, false],
+      themeIndex: 0,
+      autoRotate: true,
+      soundOn: true,
+      dropdownIndex: -1,
+      activeTab: "play",
+      dbViewMode: "cards",
+      stats: { played: 0, won: 0, streak: 0, maxStreak: 0 }
+    };
+
+    let themeInterval = null;
+    let audioCtx = null;
+
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.stats = {
+            played: Number(parsed.played) || 0,
+            won: Number(parsed.won) || 0,
+            streak: Number(parsed.streak) || 0,
+            maxStreak: Number(parsed.maxStreak) || 0
+          };
+        }
+      } catch (e) {
+        // Ignore storage errors inside restricted frames
+      }
+    }
+
+    function saveStats() {
+      try {
+        localStorage.setItem(STATS_KEY, JSON.stringify(state.stats));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function playTone(freq, duration, type = "sine", delay = 0) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {
+        // Audio blocked or unsupported
+      }
+    }
+
+    function playWinSound() {
+      playTone(523.25, 0.14, "triangle", 0);
+      playTone(659.25, 0.14, "triangle", 0.11);
+      playTone(783.99, 0.28, "triangle", 0.22);
+    }
+
+    function playWrongSound() {
+      playTone(220, 0.12, "sawtooth", 0);
+      playTone(175, 0.18, "sawtooth", 0.1);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2400);
+    }
+
+    function getDailyCharacter() {
+      const now = new Date();
+      const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+      return CHARACTERS[seed % CHARACTERS.length];
+    }
+
+    function pickTarget() {
+      if (state.mode === "daily") {
+        return getDailyCharacter();
+      }
+      let pool = CHARACTERS;
+      if (state.target) {
+        pool = CHARACTERS.filter((c) => c.id !== state.target.id);
+      }
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function setTheme(themeName) {
+      const idx = THEMES.indexOf(themeName);
+      if (idx === -1) return;
+      state.themeIndex = idx;
+      document.body.setAttribute("data-theme", themeName);
+      document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-set-theme") === themeName);
+      });
+    }
+
+    function startThemeRotation() {
+      if (themeInterval) {
+        clearInterval(themeInterval);
+        themeInterval = null;
+      }
+      if (!state.autoRotate) return;
+      themeInterval = setInterval(() => {
+        const nextIdx = (state.themeIndex + 1) % THEMES.length;
+        setTheme(THEMES[nextIdx]);
+      }, 15000);
+    }
+
+    function compareAffiliations(guessArr, targetArr) {
+      const gSet = new Set(guessArr);
+      const tSet = new Set(targetArr);
+      if (gSet.size === tSet.size && [...gSet].every((x) => tSet.has(x))) {
+        return "match";
+      }
+      if ([...gSet].some((x) => tSet.has(x))) {
+        return "partial";
+      }
+      return "miss";
+    }
+
+    function evaluateGuess(guess, target) {
+      const align = guess.alignment === target.alignment ? "match" : "miss";
+      const team = compareAffiliations(guess.affiliations, target.affiliations);
+      const origin = guess.origin === target.origin ? "match" : "miss";
+      const power = guess.power === target.power ? "match" : "miss";
+      let eraStatus = "match";
+      let eraArrow = "";
+      if (guess.era < target.era) {
+        eraStatus = Math.abs(guess.era - target.era) <= 10 ? "partial" : "miss";
+        eraArrow = " ↑";
+      } else if (guess.era > target.era) {
+        eraStatus = Math.abs(guess.era - target.era) <= 10 ? "partial" : "miss";
+        eraArrow = " ↓";
+      }
+      return { align, team, origin, power, eraStatus, eraArrow };
+    }
+
+    function renderAvatar(c, sizeClass = "w-8 h-8", textClass = "text-xs") {
+      const imgUrl = sizeClass.includes("14") || sizeClass.includes("16") || sizeClass.includes("12")
+        ? (c.imageMd || c.image)
+        : c.image;
+      const fallbackStyle = `background:${c.color};`;
+      if (imgUrl) {
+        return `<div class="relative ${sizeClass} rounded-full overflow-hidden shrink-0 shadow border border-white/20" style="${fallbackStyle}">
+          <span class="absolute inset-0 flex items-center justify-center ${textClass} font-black text-white">${c.abbr}</span>
+          <img src="${imgUrl}" alt="${c.name}" loading="lazy" class="relative w-full h-full object-cover object-top" onerror="this.remove()" />
+        </div>`;
+      }
+      return `<div class="${sizeClass} rounded-full flex items-center justify-center ${textClass} font-black text-white shadow shrink-0" style="${fallbackStyle}">${c.abbr}</div>`;
+    }
+
+    async function hydrateCharacterImages() {
+      try {
+        const res = await fetch("https://cdn.jsdelivr.net/gh/akabab/superhero-api@0.3.0/api/all.json");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!Array.isArray(data)) return;
+
+        CHARACTERS.forEach((c) => {
+          const targetName = c.name.toLowerCase();
+          const targetAlias = c.alias.toLowerCase();
+
+          let match = data.find((item) => {
+            const pub = (item.biography && item.biography.publisher) || "";
+            return item.name && item.name.toLowerCase() === targetName && pub.toLowerCase().includes("marvel");
+          });
+
+          if (!match) {
+            match = data.find((item) => {
+              const pub = (item.biography && item.biography.publisher) || "";
+              const full = ((item.biography && item.biography.fullName) || "").toLowerCase();
+              return pub.toLowerCase().includes("marvel") && full && (full === targetAlias || full.includes(targetAlias));
+            });
+          }
+
+          if (!match && targetName === "ant-man") {
+            match = data.find((item) => item.name && item.name.toLowerCase() === "ant-man ii");
+          }
+
+          if (!match) {
+            match = data.find((item) => item.name && item.name.toLowerCase() === targetName);
+          }
+
+          if (match && match.images) {
+            c.image = match.images.sm || match.images.xs || "";
+            c.imageMd = match.images.md || match.images.sm || "";
+          }
+        });
+
+        renderGrid();
+        if (state.activeTab === "database") {
+          renderDatabase();
+        }
+        const autoList = document.getElementById("autocompleteList");
+        if (autoList && !autoList.classList.contains("hidden")) {
+          renderAutocomplete();
+        }
+      } catch (e) {
+        // Keep colored initials avatars if network/CDN is unavailable
+      }
+    }
+
+    function renderHints() {
+      const container = document.getElementById("hintsContainer");
+      const count = state.guesses.length;
+      const t = state.target;
+      const hintDefs = [
+        { idx: 0, label: "Hint 1 · Base", unlockAt: 2, value: t.base },
+        { idx: 1, label: "Hint 2 · Signature", unlockAt: 3, value: t.weapon },
+        { idx: 2, label: "Hint 3 · Quote", unlockAt: 4, value: `"${t.quote}"` }
+      ];
+
+      container.innerHTML = hintDefs.map((h) => {
+        const isUnlocked = count >= h.unlockAt || state.status !== "playing";
+        const isShown = state.revealedHints[h.idx] || state.status !== "playing";
+        if (isShown) {
+          return `
+            <div class="rounded-xl p-2.5 bg-white/10 border border-white/20 text-xs">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-0.5">${h.label}</div>
+              <div class="text-slate-100 font-medium">${h.value}</div>
+            </div>
+          `;
+        }
+        return `
+          <button type="button" data-hint-idx="${h.idx}" class="rounded-xl p-2.5 bg-black/30 border border-white/10 hover:border-white/30 text-left transition text-xs flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${h.label}</div>
+              <div class="text-slate-300">${isUnlocked ? "Tap to reveal" : `Unlocks after ${h.unlockAt} tries (or tap)`}</div>
+            </div>
+            <i data-lucide="${isUnlocked ? "eye" : "lock"}" class="w-4 h-4 text-slate-400 shrink-0"></i>
+          </button>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-hint-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.getAttribute("data-hint-idx"));
+          state.revealedHints[i] = true;
+          playTone(440, 0.08, "sine");
+          renderHints();
+        });
+      });
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("guessesGrid");
+      const empty = document.getElementById("emptyState");
+      const shareBtn = document.getElementById("shareBtn");
+      document.getElementById("attemptCounter").textContent = `${state.guesses.length} / ${MAX_GUESSES}`;
+
+      if (state.guesses.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        shareBtn.classList.add("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      if (state.status !== "playing") {
+        shareBtn.classList.remove("hidden");
+      } else {
+        shareBtn.classList.add("hidden");
+      }
+
+      grid.innerHTML = state.guesses.map((g, rowIdx) => {
+        const res = evaluateGuess(g, state.target);
+        const cls = (s) => s === "match" ? "tile-match" : (s === "partial" ? "tile-partial" : "tile-miss");
+        const delayBase = rowIdx === 0 ? 0 : 0;
+        return `
+          <div class="grid grid-cols-6 gap-2 text-center items-stretch">
+            <div class="tile-reveal tile-neutral rounded-xl border p-2 flex flex-col items-center justify-center gap-1" style="animation-delay:${delayBase}ms;">
+              ${renderAvatar(g, "w-10 h-10", "text-xs")}
+              <div class="text-[11px] font-bold leading-tight">${g.name}</div>
+            </div>
+            <div class="tile-reveal ${cls(res.align)} rounded-xl border p-2 flex items-center justify-center text-xs font-bold" style="animation-delay:60ms;">
+              ${g.alignment}
+            </div>
+            <div class="tile-reveal ${cls(res.team)} rounded-xl border p-2 flex items-center justify-center text-[11px] font-bold leading-tight" style="animation-delay:120ms;">
+              ${g.affiliations.join(", ")}
+            </div>
+            <div class="tile-reveal ${cls(res.origin)} rounded-xl border p-2 flex items-center justify-center text-[11px] font-bold leading-tight" style="animation-delay:180ms;">
+              ${g.origin}
+            </div>
+            <div class="tile-reveal ${cls(res.power)} rounded-xl border p-2 flex items-center justify-center text-[11px] font-bold leading-tight" style="animation-delay:240ms;">
+              ${g.power}
+            </div>
+            <div class="tile-reveal ${cls(res.eraStatus)} rounded-xl border p-2 flex items-center justify-center text-xs font-black" style="animation-delay:300ms;">
+              ${g.era}${res.eraArrow}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateStatusUI() {
+      const badge = document.getElementById("statusBadge");
+      const input = document.getElementById("guessInput");
+      const submit = document.getElementById("submitGuessBtn");
+
+      if (state.status === "won") {
+        badge.textContent = `Solved in ${state.guesses.length}/${MAX_GUESSES}!`;
+        badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-600/30 border border-emerald-400/50 text-emerald-200 w-fit";
+        input.disabled = true;
+        submit.disabled = true;
+        submit.classList.add("opacity-50", "cursor-not-allowed");
+      } else if (state.status === "lost") {
+        badge.textContent = `Out of tries — it was ${state.target.name}`;
+        badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-red-600/30 border border-red-400/50 text-red-200 w-fit";
+        input.disabled = true;
+        submit.disabled = true;
+        submit.classList.add("opacity-50", "cursor-not-allowed");
+      } else {
+        const left = MAX_GUESSES - state.guesses.length;
+        badge.textContent = state.guesses.length === 0 ? "Search any character to begin" : `${left} ${left === 1 ? "guess" : "guesses"} remaining`;
+        badge.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-200 w-fit";
+        input.disabled = false;
+        submit.disabled = false;
+        submit.classList.remove("opacity-50", "cursor-not-allowed");
+      }
+    }
+
+    function openResultModal() {
+      const t = state.target;
+      const modal = document.getElementById("resultModal");
+      document.getElementById("resultSubtitle").textContent = state.status === "won"
+        ? `Victory · ${state.guesses.length}/${MAX_GUESSES} Tries`
+        : "Game Over · Secret Character";
+      document.getElementById("resultAvatar").innerHTML = renderAvatar(t, "w-14 h-14", "text-base");
+      document.getElementById("resultTitle").textContent = `${t.name} (${t.alias})`;
+      document.getElementById("resultQuote").textContent = `"${t.quote}"`;
+      document.getElementById("resAlign").textContent = t.alignment;
+      document.getElementById("resOrigin").textContent = t.origin;
+      document.getElementById("resTeam").textContent = t.affiliations.join(", ");
+      document.getElementById("resEra").textContent = String(t.era);
+      document.getElementById("resBase").textContent = t.base;
+      document.getElementById("resWeapon").textContent = t.weapon;
+      modal.classList.remove("hidden");
+    }
+
+    function submitGuess(characterObj) {
+      if (state.status !== "playing") return;
+      if (!characterObj) {
+        const val = document.getElementById("guessInput").value.trim().toLowerCase();
+        characterObj = CHARACTERS.find((c) => c.name.toLowerCase() === val || c.alias.toLowerCase() === val);
+      }
+      if (!characterObj) {
+        showToast("Pick a Marvel character from the dropdown list.");
+        return;
+      }
+      if (state.guesses.some((g) => g.id === characterObj.id)) {
+        showToast(`You already guessed ${characterObj.name}.`);
+        return;
+      }
+
+      state.guesses.unshift(characterObj);
+      document.getElementById("guessInput").value = "";
+      hideAutocomplete();
+
+      if (characterObj.id === state.target.id) {
+        state.status = "won";
+        state.stats.played += 1;
+        state.stats.won += 1;
+        state.stats.streak += 1;
+        if (state.stats.streak > state.stats.maxStreak) {
+          state.stats.maxStreak = state.stats.streak;
+        }
+        saveStats();
+        playWinSound();
+        setTimeout(openResultModal, 420);
+      } else if (state.guesses.length >= MAX_GUESSES) {
+        state.status = "lost";
+        state.stats.played += 1;
+        state.stats.streak = 0;
+        saveStats();
+        playWrongSound();
+        setTimeout(openResultModal, 420);
+      } else {
+        playTone(340, 0.09, "triangle");
+      }
+
+      renderGrid();
+      renderHints();
+      updateStatusUI();
+    }
+
+    function getFilteredCharacters(query) {
+      const q = query.trim().toLowerCase();
+      const guessedIds = new Set(state.guesses.map((g) => g.id));
+      return CHARACTERS.filter((c) => {
+        if (guessedIds.has(c.id)) return false;
+        if (!q) return true;
+        return c.name.toLowerCase().includes(q) || c.alias.toLowerCase().includes(q) || c.affiliations.some((a) => a.toLowerCase().includes(q));
+      }).slice(0, 8);
+    }
+
+    function hideAutocomplete() {
+      const list = document.getElementById("autocompleteList");
+      list.classList.add("hidden");
+      list.innerHTML = "";
+      state.dropdownIndex = -1;
+    }
+
+    function renderAutocomplete() {
+      const input = document.getElementById("guessInput");
+      const list = document.getElementById("autocompleteList");
+      if (state.status !== "playing") {
+        hideAutocomplete();
+        return;
+      }
+      const matches = getFilteredCharacters(input.value);
+      if (matches.length === 0) {
+        list.innerHTML = `<li class="px-4 py-3 text-xs text-slate-400">No matching unguessed characters</li>`;
+        list.classList.remove("hidden");
+        return;
+      }
+      list.innerHTML = matches.map((c, idx) => `
+        <li data-char-id="${c.id}" class="px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer transition ${idx === state.dropdownIndex ? "bg-white/15" : "hover:bg-white/10"}">
+          <div class="flex items-center gap-2.5">
+            ${renderAvatar(c, "w-8 h-8", "text-[10px]")}
+            <div>
+              <div class="text-sm font-bold leading-tight">${c.name}</div>
+              <div class="text-[11px] text-slate-400">${c.alias}</div>
+            </div>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-white/10 text-slate-300 font-semibold">${c.alignment}</span>
+        </li>
+      `).join("");
+      list.classList.remove("hidden");
+
+      list.querySelectorAll("[data-char-id]").forEach((li) => {
+        li.addEventListener("click", () => {
+          const found = CHARACTERS.find((c) => c.id === li.getAttribute("data-char-id"));
+          submitGuess(found);
+        });
+      });
+    }
+
+    function buildShareText() {
+      const chronological = [...state.guesses].reverse();
+      const rows = chronological.map((g) => {
+        const res = evaluateGuess(g, state.target);
+        const sq = (s) => s === "match" ? "🟩" : (s === "partial" ? "🟨" : "🟥");
+        return `${sq(res.align)}${sq(res.team)}${sq(res.origin)}${sq(res.power)}${sq(res.eraStatus)}`;
+      }).join("\n");
+      const score = state.status === "won" ? `${state.guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
+      const label = state.mode === "daily" ? "Daily" : "Endless";
+      return `MARVELDLE (${label}) ${score}\n${rows}`;
+    }
+
+    function copyResultGrid() {
+      const text = buildShareText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast("Result grid copied to clipboard!");
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Result grid copied to clipboard!");
+      } catch (e) {
+        showToast("Could not copy automatically.");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function updateStatsModal() {
+      const { played, won, streak, maxStreak } = state.stats;
+      const pct = played > 0 ? Math.round((won / played) * 100) : 0;
+      document.getElementById("statPlayed").textContent = String(played);
+      document.getElementById("statWinPct").textContent = `${pct}%`;
+      document.getElementById("statStreak").textContent = String(streak);
+      document.getElementById("statMaxStreak").textContent = String(maxStreak);
+    }
+
+    function startNewRound() {
+      state.target = pickTarget();
+      state.guesses = [];
+      state.status = "playing";
+      state.revealedHints = [false, false, false];
+      document.getElementById("resultModal").classList.add("hidden");
+      document.getElementById("guessInput").value = "";
+      hideAutocomplete();
+      renderGrid();
+      renderHints();
+      updateStatusUI();
+      if (state.activeTab === "database") {
+        renderDatabase();
+      }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const playView = document.getElementById("playView");
+      const dbView = document.getElementById("databaseView");
+      const playBtn = document.getElementById("tabPlayBtn");
+      const dbBtn = document.getElementById("tabDbBtn");
+
+      const isPlay = tab === "play";
+      playView.classList.toggle("hidden", !isPlay);
+      dbView.classList.toggle("hidden", isPlay);
+
+      if (isPlay) {
+        playBtn.style.background = "linear-gradient(135deg, var(--accent), var(--accent-2))";
+        playBtn.className = "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-950";
+        dbBtn.style.background = "";
+        dbBtn.className = "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/10";
+      } else {
+        dbBtn.style.background = "linear-gradient(135deg, var(--accent), var(--accent-2))";
+        dbBtn.className = "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-950";
+        playBtn.style.background = "";
+        playBtn.className = "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/10";
+        renderDatabase();
+      }
+    }
+
+    function populateDatabaseFilters() {
+      const alignments = [...new Set(CHARACTERS.map((c) => c.alignment))].sort();
+      const origins = [...new Set(CHARACTERS.map((c) => c.origin))].sort();
+      const teams = [...new Set(CHARACTERS.flatMap((c) => c.affiliations))].sort();
+
+      const alignSel = document.getElementById("dbAlignFilter");
+      const originSel = document.getElementById("dbOriginFilter");
+      const teamSel = document.getElementById("dbTeamFilter");
+
+      alignSel.innerHTML = `<option value="">All Alignments</option>` + alignments.map((a) => `<option value="${a}">${a}</option>`).join("");
+      originSel.innerHTML = `<option value="">All Origins</option>` + origins.map((o) => `<option value="${o}">${o}</option>`).join("");
+      teamSel.innerHTML = `<option value="">All Affiliations</option>` + teams.map((t) => `<option value="${t}">${t}</option>`).join("");
+      document.getElementById("dbTabCount").textContent = String(CHARACTERS.length);
+    }
+
+    function alignmentBadgeClass(alignment) {
+      if (alignment === "Hero") return "bg-emerald-500/20 text-emerald-300 border-emerald-400/30";
+      if (alignment === "Villain") return "bg-red-500/20 text-red-300 border-red-400/30";
+      return "bg-amber-500/20 text-amber-300 border-amber-400/30";
+    }
+
+    function getDatabaseFiltered() {
+      const q = document.getElementById("dbSearchInput").value.trim().toLowerCase();
+      const align = document.getElementById("dbAlignFilter").value;
+      const origin = document.getElementById("dbOriginFilter").value;
+      const team = document.getElementById("dbTeamFilter").value;
+      const sort = document.getElementById("dbSortSelect").value;
+
+      let list = CHARACTERS.filter((c) => {
+        if (align && c.alignment !== align) return false;
+        if (origin && c.origin !== origin) return false;
+        if (team && !c.affiliations.includes(team)) return false;
+        if (q) {
+          const hay = [c.name, c.alias, c.alignment, c.origin, c.power, c.base, c.weapon, c.quote, ...c.affiliations, String(c.era)].join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (sort === "name-desc") return b.name.localeCompare(a.name);
+        if (sort === "era-asc") return a.era - b.era || a.name.localeCompare(b.name);
+        if (sort === "era-desc") return b.era - a.era || a.name.localeCompare(b.name);
+        return a.name.localeCompare(b.name);
+      });
+
+      return list;
+    }
+
+    function renderDatabase() {
+      const list = getDatabaseFiltered();
+      const cardsEl = document.getElementById("dbCardsContainer");
+      const tableWrap = document.getElementById("dbTableContainer");
+      const tableBody = document.getElementById("dbTableBody");
+      const emptyEl = document.getElementById("dbEmptyState");
+
+      document.getElementById("dbResultCount").textContent = `Showing ${list.length} of ${CHARACTERS.length}`;
+
+      if (list.length === 0) {
+        cardsEl.innerHTML = "";
+        tableBody.innerHTML = "";
+        cardsEl.classList.add("hidden");
+        tableWrap.classList.add("hidden");
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      const showCards = state.dbViewMode === "cards";
+      cardsEl.classList.toggle("hidden", !showCards);
+      tableWrap.classList.toggle("hidden", showCards);
+
+      const guessedIds = new Set(state.guesses.map((g) => g.id));
+
+      cardsEl.innerHTML = list.map((c) => {
+        const alreadyGuessed = guessedIds.has(c.id);
+        const canGuess = state.status === "playing" && !alreadyGuessed;
+        return `
+          <article class="theme-card rounded-2xl p-4 flex flex-col gap-3 border border-white/10 hover:border-white/25 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                ${renderAvatar(c, "w-14 h-14", "text-sm")}
+                <div class="min-w-0">
+                  <h3 class="text-sm sm:text-base font-black leading-tight truncate">${c.name}</h3>
+                  <p class="text-[11px] text-slate-400 truncate">${c.alias} · ${c.era}</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${alignmentBadgeClass(c.alignment)}">${c.alignment}</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-2 gap-y-1.5 text-[11px] bg-black/25 rounded-xl p-2.5 border border-white/5">
+              <div><span class="text-slate-400 block text-[10px] uppercase tracking-wider">Affiliation</span><span class="font-semibold text-slate-100">${c.affiliations.join(", ")}</span></div>
+              <div><span class="text-slate-400 block text-[10px] uppercase tracking-wider">Origin</span><span class="font-semibold text-slate-100">${c.origin}</span></div>
+              <div><span class="text-slate-400 block text-[10px] uppercase tracking-wider">Power</span><span class="font-semibold text-slate-100">${c.power}</span></div>
+              <div><span class="text-slate-400 block text-[10px] uppercase tracking-wider">Base</span><span class="font-semibold text-slate-100">${c.base}</span></div>
+              <div class="col-span-2 pt-1 border-t border-white/10"><span class="text-slate-400">Signature:</span> <span class="font-semibold text-slate-100">${c.weapon}</span></div>
+            </div>
+
+            <p class="text-[11px] italic text-slate-300 leading-snug">"${c.quote}"</p>
+
+            <div class="mt-auto pt-1">
+              <button type="button" data-db-guess="${c.id}" ${canGuess ? "" : "disabled"} class="w-full py-1.5 rounded-lg text-[11px] font-bold transition ${canGuess ? "bg-white/10 hover:bg-white/20 text-white border border-white/15" : "bg-white/5 text-slate-500 border border-white/10 cursor-not-allowed"}">
+                ${alreadyGuessed ? "Already Guessed" : (state.status !== "playing" ? "Round Finished" : "Guess in Game")}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      tableBody.innerHTML = list.map((c) => {
+        return `
+          <tr class="hover:bg-white/5 transition">
+            <td class="py-2.5 pr-3">
+              <div class="flex items-center gap-2.5">
+                ${renderAvatar(c, "w-9 h-9", "text-[10px]")}
+                <div>
+                  <div class="font-bold text-white leading-tight">${c.name}</div>
+                  <div class="text-[10px] text-slate-400">${c.alias}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 whitespace-nowrap"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${alignmentBadgeClass(c.alignment)}">${c.alignment}</span></td>
+            <td class="py-2.5 px-2 text-slate-200">${c.affiliations.join(", ")}</td>
+            <td class="py-2.5 px-2 text-slate-200 whitespace-nowrap">${c.origin}</td>
+            <td class="py-2.5 px-2 text-slate-200 whitespace-nowrap">${c.power}</td>
+            <td class="py-2.5 px-2 font-bold text-slate-100 whitespace-nowrap">${c.era}</td>
+            <td class="py-2.5 px-2 text-slate-300">${c.base}</td>
+            <td class="py-2.5 pl-2 text-slate-300">${c.weapon}</td>
+          </tr>
+        `;
+      }).join("");
+
+      cardsEl.querySelectorAll("[data-db-guess]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-db-guess");
+          const found = CHARACTERS.find((c) => c.id === id);
+          if (found) {
+            switchTab("play");
+            submitGuess(found);
+          }
+        });
+      });
+    }
+
+    function initEvents() {
+      const input = document.getElementById("guessInput");
+      input.addEventListener("input", () => {
+        state.dropdownIndex = -1;
+        renderAutocomplete();
+      });
+      input.addEventListener("focus", () => {
+        renderAutocomplete();
+      });
+      input.addEventListener("keydown", (e) => {
+        const matches = getFilteredCharacters(input.value);
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          if (matches.length > 0) {
+            state.dropdownIndex = (state.dropdownIndex + 1) % matches.length;
+            renderAutocomplete();
+          }
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          if (matches.length > 0) {
+            state.dropdownIndex = (state.dropdownIndex - 1 + matches.length) % matches.length;
+            renderAutocomplete();
+          }
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (state.dropdownIndex >= 0 && matches[state.dropdownIndex]) {
+            submitGuess(matches[state.dropdownIndex]);
+          } else if (matches.length === 1) {
+            submitGuess(matches[0]);
+          } else {
+            submitGuess(null);
+          }
+        } else if (e.key === "Escape") {
+          hideAutocomplete();
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("#guessInput") && !e.target.closest("#autocompleteList")) {
+          hideAutocomplete();
+        }
+      });
+
+      document.getElementById("submitGuessBtn").addEventListener("click", () => {
+        const matches = getFilteredCharacters(input.value);
+        if (input.value.trim() && matches.length === 1) {
+          submitGuess(matches[0]);
+        } else {
+          submitGuess(null);
+        }
+      });
+
+      document.getElementById("newGameBtn").addEventListener("click", () => {
+        startNewRound();
+        showToast(state.mode === "daily" ? "Daily challenge reset." : "New mystery character selected!");
+      });
+
+      document.getElementById("modeToggleBtn").addEventListener("click", () => {
+        state.mode = state.mode === "endless" ? "daily" : "endless";
+        document.getElementById("modeLabel").textContent = state.mode === "daily" ? "Daily Mode" : "Endless Mode";
+        startNewRound();
+        showToast(state.mode === "daily" ? "Switched to Daily Challenge." : "Switched to Endless Mode.");
+      });
+
+      document.getElementById("soundToggleBtn").addEventListener("click", (e) => {
+        state.soundOn = !state.soundOn;
+        e.currentTarget.innerHTML = `<i data-lucide="${state.soundOn ? "volume-2" : "volume-x"}" class="w-4 h-4"></i>`;
+        if (window.lucide) lucide.createIcons();
+        showToast(state.soundOn ? "Sound effects enabled." : "Sound effects muted.");
+      });
+
+      document.getElementById("autoRotateBtn").addEventListener("click", () => {
+        state.autoRotate = !state.autoRotate;
+        document.getElementById("autoRotateText").textContent = `Auto-Rotate: ${state.autoRotate ? "ON" : "OFF"}`;
+        document.getElementById("autoRotateDot").className = `w-2 h-2 rounded-full ${state.autoRotate ? "bg-emerald-400" : "bg-slate-500"}`;
+        startThemeRotation();
+      });
+
+      document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setTheme(btn.getAttribute("data-set-theme"));
+          startThemeRotation();
+        });
+      });
+
+      document.getElementById("shareBtn").addEventListener("click", copyResultGrid);
+      document.getElementById("modalShareBtn").addEventListener("click", copyResultGrid);
+      document.getElementById("modalPlayAgainBtn").addEventListener("click", () => {
+        if (state.mode === "daily") {
+          state.mode = "endless";
+          document.getElementById("modeLabel").textContent = "Endless Mode";
+        }
+        startNewRound();
+      });
+      document.getElementById("closeResultBtn").addEventListener("click", () => {
+        document.getElementById("resultModal").classList.add("hidden");
+      });
+
+      document.getElementById("statsOpenBtn").addEventListener("click", () => {
+        updateStatsModal();
+        document.getElementById("statsModal").classList.remove("hidden");
+      });
+      document.getElementById("closeStatsBtn").addEventListener("click", () => {
+        document.getElementById("statsModal").classList.add("hidden");
+      });
+      document.getElementById("resetStatsBtn").addEventListener("click", () => {
+        state.stats = { played: 0, won: 0, streak: 0, maxStreak: 0 };
+        saveStats();
+        updateStatsModal();
+        showToast("Stats reset.");
+      });
+
+      document.getElementById("helpOpenBtn").addEventListener("click", () => {
+        document.getElementById("helpModal").classList.remove("hidden");
+      });
+      document.getElementById("closeHelpBtn").addEventListener("click", () => {
+        document.getElementById("helpModal").classList.add("hidden");
+      });
+
+      ["resultModal", "statsModal", "helpModal"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", (e) => {
+          if (e.target.id === id) {
+            e.target.classList.add("hidden");
+          }
+        });
+      });
+
+      document.getElementById("tabPlayBtn").addEventListener("click", () => switchTab("play"));
+      document.getElementById("tabDbBtn").addEventListener("click", () => switchTab("database"));
+
+      ["dbSearchInput", "dbAlignFilter", "dbOriginFilter", "dbTeamFilter", "dbSortSelect"].forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener(id === "dbSearchInput" ? "input" : "change", renderDatabase);
+      });
+
+      document.getElementById("dbClearFiltersBtn").addEventListener("click", () => {
+        document.getElementById("dbSearchInput").value = "";
+        document.getElementById("dbAlignFilter").value = "";
+        document.getElementById("dbOriginFilter").value = "";
+        document.getElementById("dbTeamFilter").value = "";
+        document.getElementById("dbSortSelect").value = "name-asc";
+        renderDatabase();
+      });
+
+      document.getElementById("dbViewCardsBtn").addEventListener("click", () => {
+        state.dbViewMode = "cards";
+        document.getElementById("dbViewCardsBtn").className = "px-2.5 py-1 rounded-md text-xs font-bold bg-white/15 text-white flex items-center gap-1";
+        document.getElementById("dbViewTableBtn").className = "px-2.5 py-1 rounded-md text-xs font-bold text-slate-400 hover:text-white flex items-center gap-1";
+        renderDatabase();
+      });
+
+      document.getElementById("dbViewTableBtn").addEventListener("click", () => {
+        state.dbViewMode = "table";
+        document.getElementById("dbViewTableBtn").className = "px-2.5 py-1 rounded-md text-xs font-bold bg-white/15 text-white flex items-center gap-1";
+        document.getElementById("dbViewCardsBtn").className = "px-2.5 py-1 rounded-md text-xs font-bold text-slate-400 hover:text-white flex items-center gap-1";
+        renderDatabase();
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadStats();
+      populateDatabaseFilters();
+      initEvents();
+      startNewRound();
+      startThemeRotation();
+      hydrateCharacterImages();
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>
